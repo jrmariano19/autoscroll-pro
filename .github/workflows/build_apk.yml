@@ -5,6 +5,9 @@ on:
     branches: [ "main", "master" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -411,7 +414,6 @@ jobs:
                   isRunning = false
               }
 
-              override********/
               override fun onDestroy() {
                   super.onDestroy()
                   instance = null
@@ -423,8 +425,10 @@ jobs:
           flutter pub get
           flutter build apk --release
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-release
-          path: app_temp/build/app/outputs/flutter-apk/app-release.apk
+      - name: Publish APK for testing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app_temp/build/app/outputs/flutter-apk/app-release.apk AutoScroll-Pro.apk
+          sha256sum AutoScroll-Pro.apk > SHA256SUMS.txt
+          gh release create "android-build-${GITHUB_RUN_NUMBER}" AutoScroll-Pro.apk SHA256SUMS.txt --target "$GITHUB_SHA" --title "AutoScroll Pro test build ${GITHUB_RUN_NUMBER}" --notes "Test APK; device compatibility not yet validated." --prerelease
